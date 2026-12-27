@@ -1,0 +1,79 @@
+name: Build Inspur CD1000 Armbian
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Kernel branch"
+        required: true
+        default: "current"
+        type: choice
+        options:
+          - current
+          - edge
+      release:
+        description: "Debian/Ubuntu release"
+        required: true
+        default: "bookworm"
+        type: choice
+        options:
+          - bookworm
+          - trixie
+          - noble
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Maximize build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout custom CD1000 profile
+        uses: actions/checkout@v4
+        with:
+          path: custom-profile
+
+      - name: Clone latest armbian/build
+        run: |
+          git clone --depth=1 https://github.com/armbian/build.git armbian-build
+
+      - name: Copy userpatches into armbian-build
+        run: |
+          mkdir -p armbian-build/userpatches
+          cp -af custom-profile/userpatches/. armbian-build/userpatches/
+          chmod +x armbian-build/userpatches/customize-image.sh
+          chmod +x armbian-build/userpatches/overlay/bt-auto-init.sh
+          ls -la armbian-build/userpatches/config/boards/
+          ls -la armbian-build/userpatches/kernel/archive/rockchip64-*/
+
+      - name: Build Armbian image
+        working-directory: armbian-build
+        run: |
+          ./compile.sh build \
+            BOARD=inspur-cd1000 \
+            BRANCH=${{ inputs.branch || 'current' }} \
+            RELEASE=${{ inputs.release || 'bookworm' }} \
+            BUILD_MINIMAL=yes \
+            BUILD_DESKTOP=no \
+            KERNEL_CONFIGURE=no \
+            SHARE_LOG=no
+
+      - name: Compress and prepare artifact
+        run: |
+          cd armbian-build/output/images
+          ls -lh
+          xz -T0 -6 *.img || true
+
+      - name: Upload Armbian image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Armbian-inspur-cd1000-${{ inputs.branch || 'current' }}-${{ inputs.release || 'bookworm' }}
+          path: armbian-build/output/images/*.img.xz
+          retention-days: 14
