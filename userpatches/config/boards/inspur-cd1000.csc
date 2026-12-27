@@ -30,5 +30,6 @@ function post_family_config__inspur_cd1000_mainline() {
 	declare -g BOOTSOURCE="https://github.com/u-boot/u-boot.git"
 	declare -g BOOTBRANCH="branch:master"
 	declare -g BOOTPATCHDIR="none"
+	declare -g UBOOT_TARGET_MAP="BL31=${RKBIN_DIR}/${BL31_BLOB} ROCKCHIP_TPL=${RKBIN_DIR}/${DDR_BLOB};;idbloader.img u-boot.itb"
 	display_alert "$BOARD" "Using latest mainline u-boot (${BOOTBRANCH}, rock-2-rk3528_defconfig) and SERIALCON=${SERIALCON}" "info"
 }
