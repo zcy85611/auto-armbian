@@ -29,6 +29,6 @@ function post_family_config__inspur_cd1000_mainline() {
 	declare -g BOOTDELAY=1
 	declare -g BOOTSOURCE="https://github.com/u-boot/u-boot.git"
 	declare -g BOOTBRANCH="branch:master"
-	declare -g BOOTPATCHDIR=""
+	declare -g BOOTPATCHDIR="none"
 	display_alert "$BOARD" "Using latest mainline u-boot (${BOOTBRANCH}, rock-2-rk3528_defconfig) and SERIALCON=${SERIALCON}" "info"
 }
