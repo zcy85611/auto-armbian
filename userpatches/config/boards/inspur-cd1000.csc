@@ -28,5 +28,7 @@ function post_family_config__inspur_cd1000_mainline() {
 	declare -g SERIALCON="ttyS0"
 	declare -g BOOTDELAY=1
 	declare -g BOOTSOURCE="https://github.com/u-boot/u-boot.git"
-	display_alert "$BOARD" "Using mainline u-boot (rock-2-rk3528_defconfig) and SERIALCON=${SERIALCON}" "info"
+	declare -g BOOTBRANCH="branch:master"
+	declare -g BOOTPATCHDIR=""
+	display_alert "$BOARD" "Using latest mainline u-boot (${BOOTBRANCH}, rock-2-rk3528_defconfig) and SERIALCON=${SERIALCON}" "info"
 }
