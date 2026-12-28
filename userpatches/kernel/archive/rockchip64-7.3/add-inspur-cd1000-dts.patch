@@ -1,15 +1,10 @@
-diff --git a/arch/arm64/boot/dts/rockchip/rk3528-cd1000.dts b/arch/arm64/boot/dts/rockchip/rk3528-cd1000.dts
+diff --git a/arch/arm64/boot/dts/rockchip/rk3528-inspur-cd1000.dts b/arch/arm64/boot/dts/rockchip/rk3528-inspur-cd1000.dts
 new file mode 100644
-index 000000000000..111111111111
+index 000000000000..222222222222
 --- /dev/null
-+++ b/arch/arm64/boot/dts/rockchip/rk3528-cd1000.dts
-@@ -0,0 +1,334 @@
++++ b/arch/arm64/boot/dts/rockchip/rk3528-inspur-cd1000.dts
+@@ -0,0 +1,145 @@
 +// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
-+/*
-+ * Copyright (c) 2026 Inspur CD1000 (RK3528) TV Box
-+ * Derived from stock BSP DTB with mainline kernel compatibility.
-+ */
-+
 +/dts-v1/;
 +
 +#include <dt-bindings/gpio/gpio.h>
@@ -23,9 +18,8 @@ index 000000000000..111111111111
 +	compatible = "inspur,cd1000", "rockchip,rk3528";
 +
 +	aliases {
++		ethernet0 = &gmac0;
 +		mmc0 = &sdhci;
-+		mmc1 = &sdmmc;
-+		mmc2 = &sdio0;
 +		serial0 = &uart0;
 +	};
 +
@@ -33,14 +27,39 @@ index 000000000000..111111111111
 +		stdout-path = "serial0:1500000n8";
 +	};
 +
-+	/* 电源与基础供电 */
-+	vcc_5v0: regulator-vcc-5v0 {
++	vcc5v0_sys: regulator-vcc5v0-sys {
 +		compatible = "regulator-fixed";
-+		regulator-name = "vcc_5v0";
++		regulator-name = "vcc5v0_sys";
 +		regulator-always-on;
 +		regulator-boot-on;
 +		regulator-min-microvolt = <5000000>;
 +		regulator-max-microvolt = <5000000>;
++		gpio = <&gpio0 RK_PA1 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	vcc5v0_host: regulator-vcc5v0-host {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc5v0_host";
++		regulator-always-on;
++		regulator-boot-on;
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		gpio = <&gpio4 RK_PB5 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		vin-supply = <&vcc5v0_sys>;
++	};
++
++	vcc5v0_otg: regulator-vcc5v0-otg {
++		compatible = "regulator-fixed";
++		regulator-name = "vcc5v0_otg";
++		regulator-always-on;
++		regulator-boot-on;
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		gpio = <&gpio4 RK_PC1 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		vin-supply = <&vcc5v0_sys>;
 +	};
 +
 +	vcc_3v3: regulator-vcc-3v3 {
@@ -50,265 +69,22 @@ index 000000000000..111111111111
 +		regulator-boot-on;
 +		regulator-min-microvolt = <3300000>;
 +		regulator-max-microvolt = <3300000>;
-+		vin-supply = <&vcc_5v0>;
-+	};
-+
-+	vcc_1v8: regulator-vcc-1v8 {
-+		compatible = "regulator-fixed";
-+		regulator-name = "vcc_1v8";
-+		regulator-always-on;
-+		regulator-boot-on;
-+		regulator-min-microvolt = <1800000>;
-+		regulator-max-microvolt = <1800000>;
-+		vin-supply = <&vcc_3v3>;
-+	};
-+
-+	vdd_cpu: regulator-vdd-cpu {
-+		compatible = "pwm-regulator";
-+		pwms = <&pwm1 0 5000 1>;
-+		regulator-name = "vdd_cpu";
-+		regulator-min-microvolt = <746000>;
-+		regulator-max-microvolt = <1201000>;
-+		regulator-init-microvolt = <953000>;
-+		regulator-always-on;
-+		regulator-boot-on;
-+		regulator-settling-time-up-us = <250>;
-+		pwm-supply = <&vcc_5v0>;
-+	};
-+
-+	vdd_logic: regulator-vdd-logic {
-+		compatible = "pwm-regulator";
-+		pwms = <&pwm2 0 5000 1>;
-+		regulator-name = "vdd_logic";
-+		regulator-min-microvolt = <705000>;
-+		regulator-max-microvolt = <1006000>;
-+		regulator-init-microvolt = <900000>;
-+		regulator-always-on;
-+		regulator-boot-on;
-+		regulator-settling-time-up-us = <250>;
-+		pwm-supply = <&vcc_5v0>;
-+	};
-+
-+	vcc_sd: regulator-vcc-sd {
-+		compatible = "regulator-fixed";
-+		regulator-name = "vcc_sd";
-+		regulator-min-microvolt = <3300000>;
-+		regulator-max-microvolt = <3300000>;
-+		regulator-always-on;
-+		regulator-boot-on;
-+		vin-supply = <&vcc_3v3>;
-+	};
-+
-+	vcc5v0_usb: regulator-vcc5v0-usb {
-+		compatible = "regulator-fixed";
-+		regulator-name = "vcc5v0_usb";
-+		regulator-min-microvolt = <5000000>;
-+		regulator-max-microvolt = <5000000>;
-+		enable-active-high;
-+		gpios = <&gpio4 RK_PB5 GPIO_ACTIVE_HIGH>;
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&usb_host_pwren>;
-+		vin-supply = <&vcc_5v0>;
-+	};
-+
-+	vcc5v0_otg: regulator-vcc5v0-otg {
-+		compatible = "regulator-fixed";
-+		regulator-name = "vcc5v0_otg";
-+		regulator-min-microvolt = <5000000>;
-+		regulator-max-microvolt = <5000000>;
-+		enable-active-high;
-+		gpios = <&gpio4 RK_PC1 GPIO_ACTIVE_HIGH>;
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&usb_otg_pwren>;
-+		vin-supply = <&vcc_5v0>;
-+	};
-+
-+	/* SDIO 通用上电时序节点 */
-+	sdio_pwrseq: sdio-pwrseq {
-+		compatible = "mmc-pwrseq-simple";
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&wifi_enable_h>;
-+		reset-gpios = <&gpio1 RK_PA6 GPIO_ACTIVE_LOW>;
-+	};
-+
-+	/* 通用 Wi-Fi 平台节点（留空 wifi_chip_type，通配所有批次） */
-+	wireless_wlan: wireless-wlan {
-+		compatible = "wlan-platdata";
-+		rockchip,grf = <&grf>;
-+		wifi_chip_type = "";
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&wifi_host_wake_irq>;
-+		WIFI,host_wake_irq = <&gpio1 RK_PA7 GPIO_ACTIVE_HIGH>;
-+		status = "okay";
-+	};
-+
-+	/* 通用蓝牙平台节点 */
-+	wireless_bluetooth: wireless-bluetooth {
-+		compatible = "bluetooth-platdata";
-+		uart_rts_gpios = <&gpio3 RK_PA2 GPIO_ACTIVE_LOW>;
-+		pinctrl-names = "default", "rts_gpio";
-+		pinctrl-0 = <&uart2m1_rtsn>;
-+		pinctrl-1 = <&uart2m1_gpios>;
-+		BT,reset_gpio = <&gpio1 RK_PC1 GPIO_ACTIVE_HIGH>;
-+		BT,wake_host_irq = <&gpio1 RK_PC2 GPIO_ACTIVE_HIGH>;
-+		status = "okay";
-+	};
-+
-+	/* 按键 */
-+	gpio-keys {
-+		compatible = "gpio-keys";
-+		pinctrl-names = "default";
-+		pinctrl-0 = <&power_key>;
-+
-+		button-power {
-+			label = "Power";
-+			linux,code = <KEY_POWER>;
-+			gpios = <&gpio4 RK_PB2 GPIO_ACTIVE_LOW>;
-+			wakeup-source;
-+		};
-+	};
-+
-+	/* 音频输出（HDMI） */
-+	hdmi_sound: hdmi-sound {
-+		compatible = "simple-audio-card";
-+		simple-audio-card,name = "HDMI";
-+		simple-audio-card,format = "i2s";
-+		simple-audio-card,mclk-fs = <128>;
-+		status = "okay";
-+
-+		simple-audio-card,cpu {
-+			sound-dai = <&sai3>;
-+		};
-+
-+		simple-audio-card,codec {
-+			sound-dai = <&hdmi>;
-+		};
++		vin-supply = <&vcc5v0_sys>;
 +	};
 +};
 +
-+/* CPU 供电绑定 */
-+&cpu0 {
-+	cpu-supply = <&vdd_cpu>;
-+};
-+
-+&cpu1 {
-+	cpu-supply = <&vdd_cpu>;
-+};
-+
-+&cpu2 {
-+	cpu-supply = <&vdd_cpu>;
-+};
-+
-+&cpu3 {
-+	cpu-supply = <&vdd_cpu>;
-+};
-+
-+/* GPU (Mali-450, 对应主线 lima 驱动) */
-+&gpu {
-+	mali-supply = <&vdd_logic>;
++/* USB3 与 PCIe 共用的 Combo PHY（此处供 USB3 xHCI 使用） */
++&combphy {
 +	status = "okay";
 +};
 +
-+/* 调试串口 UART0 (ttyS0) */
-+&uart0 {
-+	pinctrl-names = "default";
-+	pinctrl-0 = <&uart0m0_xfer>;
-+	status = "okay";
-+};
-+
-+/* 蓝牙串口 UART2 */
-+&uart2 {
-+	status = "okay";
-+	pinctrl-names = "default";
-+	pinctrl-0 = <&uart2m1_xfer &uart2m1_ctsn>;
-+};
-+
-+/* 调压 PWM */
-+&pwm1 {
-+	status = "okay";
-+};
-+
-+&pwm2 {
-+	status = "okay";
-+};
-+
-+/* eMMC 存储 */
-+&sdhci {
-+	bus-width = <8>;
-+	cap-mmc-highspeed;
-+	mmc-hs200-1_8v;
-+	non-removable;
-+	no-sd;
-+	no-sdio;
-+	vmmc-supply = <&vcc_3v3>;
-+	vqmmc-supply = <&vcc_1v8>;
-+	status = "okay";
-+};
-+
-+/* TF 卡槽 */
-+&sdmmc {
-+	bus-width = <4>;
-+	cap-mmc-highspeed;
-+	cap-sd-highspeed;
-+	disable-wp;
-+	vmmc-supply = <&vcc_sd>;
-+	vqmmc-supply = <&vcc_3v3>;
-+	status = "okay";
-+};
-+
-+/* SDIO 无线网卡 */
-+&sdio0 {
-+	bus-width = <4>;
-+	cap-sd-highspeed;
-+	cap-sdio-irq;
-+	keep-power-in-suspend;
-+	mmc-pwrseq = <&sdio_pwrseq>;
-+	non-removable;
-+	pinctrl-names = "default";
-+	pinctrl-0 = <&sdio0_bus4 &sdio0_cmd &sdio0_clk>;
-+	sd-uhs-sdr104;
-+	vmmc-supply = <&vcc_3v3>;
-+	vqmmc-supply = <&vcc_1v8>;
-+	status = "okay";
-+};
-+
-+/* 内置百兆网口 GMAC0 */
++/* 百兆内置 PHY 网口 */
 +&gmac0 {
-+	clock_in_out = "output";
-+	phy-mode = "rmii";
-+	phy-handle = <&rmii_phy>;
 +	status = "okay";
 +};
 +
-+&mdio0 {
-+	rmii_phy: ethernet-phy@2 {
-+		compatible = "ethernet-phy-ieee802.3-c22";
-+		reg = <2>;
-+	};
-+};
-+
-+/* 外置千兆网口预留 GMAC1 */
-+&gmac1 {
-+	clock_in_out = "output";
-+	phy-mode = "rgmii";
-+	phy-handle = <&rgmii_phy>;
-+	snps,reset-gpio = <&gpio4 RK_PC2 GPIO_ACTIVE_LOW>;
-+	snps,reset-active-low;
-+	snps,reset-delays-us = <0 20000 100000>;
-+	tx_delay = <0x30>;
-+	rx_delay = <0x10>;
-+	status = "okay";
-+};
-+
-+&mdio1 {
-+	rgmii_phy: ethernet-phy@1 {
-+		compatible = "ethernet-phy-ieee802.3-c22";
-+		reg = <1>;
-+	};
-+};
-+
-+/* I2C 与 RTC (hym8563) */
-+&i2c0 {
++/* 原厂 i2c6 挂载的硬件 RTC */
++&i2c6 {
 +	status = "okay";
 +
 +	hym8563: rtc@51 {
@@ -318,21 +94,33 @@ index 000000000000..111111111111
 +	};
 +};
 +
-+/* USB 控制器与 PHY */
-+&u2phy_host {
-+	phy-supply = <&vcc5v0_usb>;
++/* 浪潮 CD1000 未使用 PCIe，明确保持关闭 */
++&pcie {
++	status = "disabled";
++};
++
++/* eMMC：先使用最稳妥的 HS200 模式 */
++&sdhci {
++	bus-width = <8>;
++	cap-mmc-highspeed;
++	mmc-hs200-1_8v;
++	no-sd;
++	no-sdio;
++	non-removable;
 +	status = "okay";
 +};
 +
-+&u2phy_otg {
-+	phy-supply = <&vcc5v0_otg>;
++/* 无 TF 卡槽，保持关闭 */
++&sdmmc {
++	status = "disabled";
++};
++
++/* 调试串口 */
++&uart0 {
 +	status = "okay";
 +};
 +
-+&usb2phy {
-+	status = "okay";
-+};
-+
++/* USB 2.0 Host 控制器 */
 +&usb_host0_ehci {
 +	status = "okay";
 +};
@@ -341,55 +129,23 @@ index 000000000000..111111111111
 +	status = "okay";
 +};
 +
++/* USB 3.0 OTG/Host 控制器：作为服务器使用建议固定为 host 模式 */
 +&usb_host0_xhci {
 +	dr_mode = "host";
 +	status = "okay";
 +};
 +
-+/* 音频与 HDMI 显示 */
-+&sai3 {
++/* USB 2.0 PHY 及供电绑定 */
++&usb2phy {
 +	status = "okay";
 +};
 +
-+&hdmi {
++&usb2phy_host {
++	phy-supply = <&vcc5v0_host>;
 +	status = "okay";
 +};
 +
-+&vop {
++&usb2phy_otg {
++	phy-supply = <&vcc5v0_otg>;
 +	status = "okay";
-+};
-+
-+/* 引脚复用定义 */
-+&pinctrl {
-+	keys {
-+		power_key: power-key {
-+			rockchip,pins = <4 RK_PB2 RK_FUNC_GPIO &pcfg_pull_up>;
-+		};
-+	};
-+
-+	usb {
-+		usb_host_pwren: usb-host-pwren {
-+			rockchip,pins = <4 RK_PB5 RK_FUNC_GPIO &pcfg_pull_none>;
-+		};
-+
-+		usb_otg_pwren: usb-otg-pwren {
-+			rockchip,pins = <4 RK_PC1 RK_FUNC_GPIO &pcfg_pull_none>;
-+		};
-+	};
-+
-+	wireless-wlan {
-+		wifi_enable_h: wifi-enable-h {
-+			rockchip,pins = <1 RK_PA6 RK_FUNC_GPIO &pcfg_pull_none>;
-+		};
-+
-+		wifi_host_wake_irq: wifi-host-wake-irq {
-+			rockchip,pins = <1 RK_PA7 RK_FUNC_GPIO &pcfg_pull_down>;
-+		};
-+	};
-+
-+	wireless-bluetooth {
-+		uart2m1_gpios: uart2m1-gpios {
-+			rockchip,pins = <3 RK_PA2 RK_FUNC_GPIO &pcfg_pull_none>;
-+		};
-+	};
 +};
